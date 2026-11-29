@@ -57,13 +57,23 @@ namespace Arstraea.KoreanPatch.Input
         // 창 스레드에서 GUI를 조회하지 않고 활성화 때 판정한 편집 종류만 사용한다.
         // Use the editor kind captured on activation; never inspect GUI controls on the window thread.
         internal static bool AllowsLineBreak { get { return current?.Multiline == true; } }
+        internal static InputContext CurrentChat
+        {
+            get
+            {
+                InputContext context = current;
+                return context?.Chat == true ? context : null;
+            }
+        }
 
         internal static void EndScreen(VRage.IVRageGuiScreen screen)
         {
             InputContext context = current;
             if (context != null && ReferenceEquals(context.Screen.Target, screen))
             {
-                Policy.EndTarget(context.Target.Target);
+                object target = context.Target.Target;
+                ChatImeSubmission.Forget(target);
+                Policy.EndTarget(target);
                 current = null;
             }
         }
@@ -73,6 +83,7 @@ namespace Arstraea.KoreanPatch.Input
         // World boundaries discard mode memory without rebuilding native controls or contexts.
         internal static void ResetSession()
         {
+            ChatImeSubmission.Forget(current?.Target.Target);
             Policy.Reset();
             System.Threading.Interlocked.Increment(ref epoch);
             pending = current = null;

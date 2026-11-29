@@ -29,7 +29,10 @@ namespace Arstraea.KoreanPatch
             Localization.LanguageMenu.Install();
             Mods.TextHudFontSupport.Install();
             Mods.RichHudDefaultFont.Install();
+            Mods.BuildVisionInput.Install();
             ImeControlPolicy.InstallSessionHooks();
+            Gui.ChatCommandAliases.Install();
+            if (ImeBootstrap.CompositionHookInstalled) ChatImeSubmission.Install();
             Gui.RichTextSpacing.Install();
             Gui.ScriptEditorNotice.Install();
             Gui.DatapadProtection.Install();

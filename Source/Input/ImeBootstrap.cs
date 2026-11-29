@@ -155,7 +155,10 @@ namespace Arstraea.KoreanPatch.Input
         private static void ScreenUnregisteredPostfix(VRage.IVRageGuiScreen __0)
         { ImeControlPolicy.EndScreen(__0); }
         private static void GameDeactivationPrefix(object __instance)
-        { if (ImeDiagnostics.WantsHealth) ImeDiagnostics.Record("game-deactivate-before", health: true, metadata: processorAccess.Snapshot(__instance)); }
+        {
+            ChatImeSubmission.Forget(ImeControlPolicy.CurrentChat?.Target.Target);
+            if (ImeDiagnostics.WantsHealth) ImeDiagnostics.Record("game-deactivate-before", health: true, metadata: processorAccess.Snapshot(__instance));
+        }
         private static void GameDeactivationPostfix(object __instance)
         { if (ImeDiagnostics.WantsHealth) ImeDiagnostics.Record("game-deactivate-after", health: true, metadata: processorAccess.Snapshot(__instance)); }
         private static void CaretPrefix(object __instance)
@@ -189,6 +192,7 @@ namespace Arstraea.KoreanPatch.Input
         {
             if (!NativeIme.IsKoreanLayout() && !processorAccess.OwnsComposition(__instance)) return true;
             long origin = ImeDiagnostics.Record("native-end");
+            Mods.BuildVisionInput.Compose(null, null);
             processorAccess.End(__instance, origin);
             return false;
         }
@@ -208,12 +212,15 @@ namespace Arstraea.KoreanPatch.Input
 
         private static void CharacterPostfix(object __instance, ref Message __0, ref bool __result)
         {
+            if (__0.Msg != 0x0102 || !processorAccess.IsConnected(__instance)) return;
+            Mods.BuildVisionInput.Accept((char)__0.WParam.ToInt64());
+
             // 엔진이 이미 WM_CHAR를 게임 입력 큐에 넣었다. 숨겨진 TextBox에도 넣으면
             // OnTextChanged의 Text=""가 네이티브 편집 상태를 바꾸어 다음 조합에 간섭한다.
             //
             // The engine already queued WM_CHAR. Forwarding it to the hidden TextBox
             // also runs its Text="" reset, disrupting the native edit/composition state.
-            if (__0.Msg == 0x0102 && processorAccess.IsConnected(__instance) && NativeIme.IsKoreanLayout())
+            if (NativeIme.IsKoreanLayout())
             {
                 __0.Result = IntPtr.Zero;
                 __result = false;
@@ -252,6 +259,7 @@ namespace Arstraea.KoreanPatch.Input
                             + ((flags & 0x2000) == 0 ? "" : " inlineCharShape="
                                 + ImeDiagnostics.Shape(((char)__0.WParam.ToInt64()).ToString())
                                 + " inlineMatchesComposition=" + (composition.Length == 1 && composition[0] == (char)__0.WParam.ToInt64()))) : 0;
+                        Mods.BuildVisionInput.Compose(hasResult ? result : null, hasComposition ? composition : null);
                         processorAccess.Apply(__instance, hasResult, result, hasComposition, composition, origin);
                     }
                     else
@@ -275,6 +283,7 @@ namespace Arstraea.KoreanPatch.Input
                     bool provisional = (flags & 0x4000) != 0;
                     long origin = ImeDiagnostics.WantsDetail ? ImeDiagnostics.Record("native-character", flags, provisional ? 0 : 1, provisional ? 1 : 0,
                         metadata: ImeDiagnostics.Shape(character)) : 0;
+                    Mods.BuildVisionInput.Compose(provisional ? null : character, provisional ? character : null);
                     processorAccess.Apply(__instance, !provisional, provisional ? "" : character,
                         provisional, provisional ? character : "", origin);
                 }

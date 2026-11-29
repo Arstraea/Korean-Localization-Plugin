@@ -126,6 +126,7 @@ namespace Arstraea.KoreanPatch.Input
                 composing.SetValue(processor, false);
                 target.DeactivateIme();
                 owners.GetOrCreateValue(processor).Korean = false;
+                ChatImeSubmission.Ended(target, provisional.Length > 0);
                 if (trace) ImeDiagnostics.Record("ui-end", removed: provisional.Length, origin: origin, metadata: Snapshot(processor)
                     + " caretBefore=" + beforeCaret + " caretAfter=" + CaretIndex(target));
             }, origin, "end");
@@ -133,14 +134,22 @@ namespace Arstraea.KoreanPatch.Input
 
         public void Apply(object processor, bool hasResult, string result, bool hasComposition, string composition, long origin = 0)
         {
+            bool resultOnly = hasResult && (!hasComposition || string.IsNullOrEmpty(composition));
             Enqueue(processor, target =>
             {
+                // 한국어 IME는 종료 뒤에도 확정 글자를 보낼 수 있다. 이미 끝난
+                // 조합을 다시 시작하면 입력창이 다음 Enter도 무시한다.
+                //
+                // Korean IME can deliver a result after END. Reopening the finished
+                // composition here makes the textbox ignore the next Enter as well.
                 bool trace = ImeDiagnostics.WantsDetail;
-                string oldComposition = trace ? (string)previous.GetValue(processor) ?? "" : "";
-                bool wasComposing = trace && (bool)composing.GetValue(processor);
-                BeginOnUi(processor, target);
-                CompositionPlan plan = CompositionPlan.Create((string)previous.GetValue(processor),
-                    (int)written.GetValue(processor), (int)limit.GetValue(processor),
+                bool wasComposing = (bool)composing.GetValue(processor);
+                bool commitOnly = resultOnly && !wasComposing;
+                if (!commitOnly) BeginOnUi(processor, target);
+                string oldComposition = commitOnly ? "" : (string)previous.GetValue(processor) ?? "";
+                CompositionPlan plan = CompositionPlan.Create(oldComposition,
+                    commitOnly ? 0 : (int)written.GetValue(processor),
+                    commitOnly ? RemainingCapacity(target) : (int)limit.GetValue(processor),
                     hasResult, result, hasComposition, composition);
                 int beforeLength = trace ? target.GetTextLength() : 0;
                 int beforeCaret = trace ? CaretIndex(target) : -1;
@@ -148,8 +157,12 @@ namespace Arstraea.KoreanPatch.Input
                 if (plan.RemoveCount > 0) target.KeypressBackspaceMultiple(false, plan.RemoveCount);
                 if (plan.Commit.Length > 0) target.InsertCharMultiple(true, plan.Commit);
                 if (plan.Composition.Length > 0) target.InsertCharMultiple(false, plan.Composition);
-                previous.SetValue(processor, plan.Composition);
-                written.SetValue(processor, plan.WrittenCount);
+                ChatImeSubmission.Applied(target, plan.Commit.Length > 0, plan.Composition.Length > 0);
+                if (!commitOnly)
+                {
+                    previous.SetValue(processor, plan.Composition);
+                    written.SetValue(processor, plan.WrittenCount);
+                }
                 if (trace) ImeDiagnostics.Record("ui-apply", resultLength: plan.Commit.Length, compositionLength: plan.Composition.Length,
                     removed: plan.RemoveCount, origin: origin, metadata: Snapshot(processor)
                     + " before=" + beforeLength + " after=" + target.GetTextLength() + " selection=" + selectionLength
@@ -158,8 +171,11 @@ namespace Arstraea.KoreanPatch.Input
                     + " previousShape=" + ImeDiagnostics.Shape(oldComposition)
                     + " resultMatchesPrevious=" + (hasResult && result == oldComposition)
                     + " resultShape=" + ImeDiagnostics.Shape(plan.Commit) + " compShape=" + ImeDiagnostics.Shape(plan.Composition));
-            }, origin);
+            }, origin, mayBeginComposition: !resultOnly);
         }
+
+        private static int RemainingCapacity(IMyImeActiveControl target)
+        { return Math.Max(0, target.GetMaxLength() - target.GetTextLength() + target.GetSelectionLength()); }
 
         // 문자뿐 아니라 조합 상태도 같은 UI 큐에서 변경한다. 엔진의 원래 시작 함수는
         // Windows 스레드에서 후보 GUI를 건드리고, 길이가 찼을 때 IME를 껐다 켠다.
@@ -174,13 +190,15 @@ namespace Arstraea.KoreanPatch.Input
             if ((bool)composing.GetValue(processor)) return;
             previous.SetValue(processor, "");
             written.SetValue(processor, 0);
-            limit.SetValue(processor, Math.Max(0, target.GetMaxLength() - target.GetTextLength() + target.GetSelectionLength()));
+            limit.SetValue(processor, RemainingCapacity(target));
             composing.SetValue(processor, true);
             target.IsImeActive = true;
+            ChatImeSubmission.Begin(target);
             ImeDiagnostics.Record("ui-start");
         }
 
-        private void Enqueue(object processor, Action<IMyImeActiveControl> action, long origin = 0, string operation = "apply")
+        private void Enqueue(object processor, Action<IMyImeActiveControl> action, long origin = 0,
+            string operation = "apply", bool mayBeginComposition = true)
         {
             var target = active.GetValue(processor) as IMyImeActiveControl;
             if (target == null)
@@ -189,7 +207,7 @@ namespace Arstraea.KoreanPatch.Input
                 return;
             }
             Ownership owner = owners.GetOrCreateValue(processor);
-            owner.Korean = true;
+            if (mayBeginComposition) owner.Korean = true;
             long order = System.Threading.Interlocked.Increment(ref owner.Enqueued);
             if (ImeDiagnostics.WantsDetail) ImeDiagnostics.Record("ui-enqueue", origin: origin, metadata: "operation=" + operation
                 + " order=" + order + " target=" + ImeHealthProbe.Id(target));
