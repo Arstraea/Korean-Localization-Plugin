@@ -27,7 +27,7 @@ namespace Arstraea.KoreanPatch.Mods
     {
         internal const string PatchId = "Arstraea.KoreanPatch.TextHudFont";
         internal const string FontName = "BI_SEOutlined";
-        internal static string Status { get; private set; } = DiagnosticText.ModFont("TextHudAPI", "waiting for world load.");
+        internal static string Status { get; private set; } = FormatStatus(DiagnosticText.WaitingForModLoad);
         private static Harmony bootstrap;
         private static readonly Harmony runtime = new Harmony(PatchId + ".World");
         private static Data data;
@@ -134,7 +134,7 @@ namespace Arstraea.KoreanPatch.Mods
                 throw new MissingMethodException("TextHudAPI font signature changed.");
             runtime.Patch(get, postfix: new HarmonyMethod(typeof(TextHudFontSupport), nameof(FontRequested)));
             target = assembly;
-            Report("connected; waiting for BI_SEOutlined registration.");
+            Report("waiting for font registration; font=BI_SEOutlined.");
         }
 
         private static void FontRequested(MyStringId __0, object __result)
@@ -145,7 +145,7 @@ namespace Arstraea.KoreanPatch.Mods
                 RegisterMaterials(data);
                 int added = Supplement(__result, data, characters, addCharacter);
                 supplemented.Add(__result);
-                Report("supplemented; font=BI_SEOutlined; Hangul glyphs=" + added + "; existing characters/metrics preserved.");
+                Report("font supplemented; font=BI_SEOutlined; Hangul glyphs=" + added + "; existing characters/metrics preserved.");
             }
             catch (Exception error)
             {
@@ -230,8 +230,14 @@ namespace Arstraea.KoreanPatch.Mods
             runtime.UnpatchAll(runtime.Id);
             target = null; addCharacter = null; characters = null; data = null;
             attempted = false; materialsReady = false; supplemented.Clear();
-            Status = DiagnosticText.ModFont("TextHudAPI", "waiting for world load.");
+            Status = FormatStatus(DiagnosticText.WaitingForModLoad);
         }
-        private static void Report(string value) { Status = DiagnosticText.ModFont("TextHudAPI", value); MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] " + Status); }
+        private static string FormatStatus(string state) => DiagnosticText.ModSupport("TextHudAPI", FontModSpec.TextHud.FrameworkId, state);
+
+        private static void Report(string value)
+        {
+            Status = FormatStatus(value);
+            MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] " + Status);
+        }
     }
 }

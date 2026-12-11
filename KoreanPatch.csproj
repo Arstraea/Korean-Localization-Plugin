@@ -6,7 +6,7 @@
     <AssemblyName>Arstraea.KoreanPatch</AssemblyName>
     <RootNamespace>Arstraea.KoreanPatch</RootNamespace>
     <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.2</AssemblyVersion>
+    <AssemblyVersion>1.1.0.3</AssemblyVersion>
     <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
     <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
     <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
@@ -23,6 +23,7 @@
     <Reference Include="VRage.Math"><HintPath>$(GameBinPath)/VRage.Math.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Library"><HintPath>$(GameBinPath)/VRage.Library.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Game"><HintPath>$(GameBinPath)/VRage.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Input"><HintPath>$(GameBinPath)/VRage.Input.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Render"><HintPath>$(GameBinPath)/VRage.Render.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Audio"><HintPath>$(GameBinPath)/VRage.Audio.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Sandbox.Graphics"><HintPath>$(GameBinPath)/Sandbox.Graphics.dll</HintPath><Private>false</Private></Reference>

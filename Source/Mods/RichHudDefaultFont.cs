@@ -29,7 +29,7 @@ namespace Arstraea.KoreanPatch.Mods
     {
         internal const string PatchId = "Arstraea.KoreanPatch.RichHudDefault";
         private const string RuntimeId = PatchId + ".World";
-        internal static string Status { get; private set; } = DiagnosticText.ModFont("RichHudMaster", "waiting for mod assemblies.");
+        internal static string Status { get; private set; } = FormatStatus(DiagnosticText.WaitingForModLoad);
         private static Harmony bootstrap;
         private static readonly Harmony runtime = new Harmony(RuntimeId);
         private static RichHudFontData prepared;
@@ -146,7 +146,7 @@ namespace Arstraea.KoreanPatch.Mods
                 // Enable merging only after the matching layout hooks are installed.
                 runtime.Patch(data, postfix: new HarmonyMethod(typeof(RichHudDefaultFont), nameof(FontPostfix)));
                 target = assembly;
-                Report("connected; waiting for SpaceEngineers registration.");
+                Report("waiting for font registration; font=SpaceEngineers.");
             }
             catch
             {
@@ -216,13 +216,13 @@ namespace Arstraea.KoreanPatch.Mods
                 foreach (var path in prepared.ImagePaths) SharedHudMaterials.Register(path);
                 __result = merged;
                 offsets = corrections;
-                Report("supplemented; font=SpaceEngineers; Hangul glyphs=" + offsets.Count
+                Report("font supplemented; font=SpaceEngineers; Hangul glyphs=" + offsets.Count
                     + "; precomputed data/shared DDS; legacy standalone font not registered.");
             }
             catch (Exception error)
             {
                 offsets.Clear();
-                Report("supplementation skipped; original font retained; error=" + error);
+                Report("font supplementation skipped; original font retained; error=" + error);
             }
         }
 
@@ -306,9 +306,15 @@ namespace Arstraea.KoreanPatch.Mods
             runtime.UnpatchAll(RuntimeId);
             prepared = null; attempted = false; target = null; readChar = null; readFormat = null;
             offsets = new Dictionary<char, float>(); layoutDepth = 0;
-            Status = DiagnosticText.ModFont("RichHudMaster", "waiting for mod assemblies.");
+            Status = FormatStatus(DiagnosticText.WaitingForModLoad);
         }
 
-        private static void Report(string text) { Status = DiagnosticText.ModFont("RichHudMaster", text); MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] " + Status); }
+        private static string FormatStatus(string state) => DiagnosticText.ModSupport("RichHudMaster", FontModSpec.RichHud.FrameworkId, state);
+
+        private static void Report(string text)
+        {
+            Status = FormatStatus(text);
+            MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] " + Status);
+        }
     }
 }

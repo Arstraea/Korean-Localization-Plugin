@@ -21,7 +21,9 @@ namespace Arstraea.KoreanPatch.Fonts
         private static readonly object Gate = new object();
         private static ConditionalWeakTable<object, Prepared> prepared = new ConditionalWeakTable<object, Prepared>();
         private static string content, cache, outline, preparedFonts;
-        internal static string Status { get; private set; } = DiagnosticText.ModFont("Build Info", "inactive; fonts not prepared.");
+        internal static string Status { get; private set; } = FormatStatus("inactive; fonts not prepared.");
+
+        private static string FormatStatus(string state) => DiagnosticText.ModSupport("Build Info", ReleaseId, state, TestId);
 
         internal static void Configure(string gameContent, string cacheFolder = null, string patchFolder = null, string fontsFolder = null)
         {
@@ -32,7 +34,7 @@ namespace Arstraea.KoreanPatch.Fonts
                 cache = cacheFolder ?? PluginPaths.ModSupportFor(PluginPaths.CacheFor(content), "BuildInfo");
                 outline = patchFolder == null ? null : Path.Combine(Path.GetFullPath(patchFolder), "Fonts", "white_outline", "FontDataPA.xml");
                 prepared = new ConditionalWeakTable<object, Prepared>();
-                Status = DiagnosticText.ModHookReady("Build Info", ReleaseId + "/" + TestId, "BI_Monospace/BI_SEOutlined");
+                Status = FormatStatus(DiagnosticText.WaitingForModLoad);
             }
         }
 
@@ -65,13 +67,13 @@ namespace Arstraea.KoreanPatch.Fonts
                     string target = Path.Combine(cache, name + "_" + digest + ".xml");
                     Publish(target, xml);
                     result.Path = target;
-                    Status = DiagnosticText.ModFont("Build Info", "supplemented; font=" + name + "; Hangul glyphs=" + added
+                    Status = FormatStatus("font supplemented; font=" + name + "; Hangul glyphs=" + added
                         + "; donor=" + (dedicated ? "dedicated outline" : "legacy game font (outline package unavailable)") + "; XML=" + target);
                     PatchStartupGate.WriteLog(Status);
                 }
                 catch (Exception error)
                 {
-                    Status = DiagnosticText.ModFont("Build Info", "supplementation skipped; font=" + name + "; original font retained; error=" + error);
+                    Status = FormatStatus("font supplementation skipped; font=" + name + "; original font retained; error=" + error);
                     PatchStartupGate.WriteLog(Status);
                 }
                 prepared.Add(definition, result);

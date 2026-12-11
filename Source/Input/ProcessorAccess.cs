@@ -51,6 +51,18 @@ namespace Arstraea.KoreanPatch.Input
         }
 
         public bool IsConnected(object processor) { return active.GetValue(processor) != null; }
+
+        internal void TryConnectModEditor(object processor, IMyImeActiveControl target)
+        {
+            if (!IsConnected(processor) && (bool)enabled.GetValue(processor))
+                activate.Invoke(processor, new object[] { target });
+        }
+
+        internal void DisconnectModEditor(object processor, IMyImeActiveControl target)
+        {
+            if (ReferenceEquals(active.GetValue(processor), target)) deactivate.Invoke(processor, null);
+        }
+
         internal InputContext Context(object processor, IMyImeActiveControl target)
         { return new InputContext(target, activeScreen.GetValue(processor) as IVRageGuiScreen); }
         internal bool PrepareActivation(object processor, IMyImeActiveControl target)

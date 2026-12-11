@@ -7,9 +7,12 @@ namespace Arstraea.KoreanPatch
     // Avoid GUI/render dependencies so pre-game preparation can use the same format.
     internal static class DiagnosticText
     {
-        internal static string ModHookReady(string target, string steamIds, string fonts) =>
-            "Mod hook ready - " + target + " (Steam: " + steamIds + "); waiting for " + fonts + " font definitions.";
+        internal const string WaitingForModLoad = "waiting for mod load.";
 
-        internal static string ModFont(string target, string state) => "Mod font - " + target + ": " + state;
+        internal static string ModSupport(string target, ulong workshopId, string state, ulong alternateId = 0)
+        {
+            string ids = alternateId == 0 ? workshopId.ToString() : workshopId + "/" + alternateId;
+            return "Mod Support - " + target + " (" + ids + ") : " + state;
+        }
     }
 }

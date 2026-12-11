@@ -54,7 +54,7 @@ namespace Arstraea.KoreanPatch.Mods
                 hooks.Add(AccessTools.Method(typeof(MyScriptManager), "UnloadData"), postfix: Hook(nameof(Reset)));
                 hooks.Apply();
             }
-            catch (Exception error) { Report("hooks unavailable: " + error.Message); }
+            catch (Exception error) { Report("input initialization failed; error=" + error.Message); }
         }
 
         private static HarmonyMethod Hook(string name) => new HarmonyMethod(typeof(BuildVisionInput), name);
@@ -89,10 +89,10 @@ namespace Arstraea.KoreanPatch.Mods
                 hooks.Add(ProcessorAccess.RequireMethod(box, "RemoveLastChar", typeof(void)), prefix: Hook(nameof(Backspace)));
                 hooks.Add(chatState, postfix: Hook(nameof(ChatState)));
                 runtime = hooks.Apply();
-                Report("connected.");
+                Report("input connected.");
                 BuildVisionCompositionPreview.Install(__2, box);
             }
-            catch (Exception error) { Report("connection failed: " + error.Message); }
+            catch (Exception error) { Report("input connection failed; error=" + error.Message); }
         }
 
         private static void OpenInput(object __instance, object ___textInput)
@@ -209,7 +209,7 @@ namespace Arstraea.KoreanPatch.Mods
             appendAction = charFilter = null;
         }
 
-        private static void Report(string status) =>
-            MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] Build Vision input: " + status);
+        internal static void Report(string state) =>
+            MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] " + DiagnosticText.ModSupport("Build Vision", WorkshopId, state));
     }
 }

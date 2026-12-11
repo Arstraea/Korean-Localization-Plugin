@@ -16,7 +16,7 @@ namespace Arstraea.KoreanPatch.Fonts
     {
         internal const ulong WorkshopId = 3413495763;
         internal const string PatchId = "Arstraea.KoreanPatch.FontMod";
-        internal static string Status { get; private set; } = DiagnosticText.ModFont("Korean Font", "inactive; fonts not prepared.");
+        internal static string Status { get; private set; } = DiagnosticText.ModSupport("Korean Font", WorkshopId, "inactive; fonts not prepared.");
         private static Harmony harmony;
         private static string[] targets;
         private static FieldInfo contextField, itemId, itemService;
@@ -58,14 +58,14 @@ namespace Arstraea.KoreanPatch.Fonts
                     cacheFolder ?? FontStartup.CacheFolder, preparedFonts);
                 pending.Patch(getter, postfix: new HarmonyMethod(typeof(FontModCompatibility), nameof(PathPostfix)) { priority = Priority.Last });
                 harmony = pending;
-                Status = DiagnosticText.ModHookReady("Korean Font", WorkshopId.ToString(), "white/white_shadow/monospace");
+                Status = DiagnosticText.ModSupport("Korean Font", WorkshopId, DiagnosticText.WaitingForModLoad);
                 PatchStartupGate.WriteLog(Status);
             }
             catch
             {
                 targets = null;
                 pending.UnpatchAll(PatchId);
-                Status = DiagnosticText.ModFont("Korean Font", "hook installation failed.");
+                Status = DiagnosticText.ModSupport("Korean Font", WorkshopId, "initialization failed.");
                 throw;
             }
         }
@@ -113,7 +113,8 @@ namespace Arstraea.KoreanPatch.Fonts
             // Log each family once per process, rather than on every path lookup.
             if (Interlocked.Exchange(ref reported[family], 1) == 0)
             {
-                Status = DiagnosticText.ModFont("Korean Font", "redirected; family=" + FontInstaller.Families[family] + "; XML=" + __result);
+                Status = DiagnosticText.ModSupport("Korean Font", WorkshopId,
+                    "font redirected; family=" + FontInstaller.Families[family] + "; XML=" + __result);
                 PatchStartupGate.WriteLog(Status);
             }
         }

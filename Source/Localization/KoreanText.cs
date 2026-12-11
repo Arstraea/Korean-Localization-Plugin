@@ -377,9 +377,10 @@ namespace Arstraea.KoreanPatch.Localization
         // Bug fix 1 - Fix intermittent dropped Korean text input
         // Bug fix 2 - Fix chat messages failing to send after typing in Korean
         // Bug fix 3 - Fix text input in Build Vision
+        // Bug fix 4 - Restore text input in Sprocket Automation
         internal const string Xml = @"<?xml version=""1.0"" encoding=""utf-8""?>
 <KoreanPatchRelease schemaVersion=""1"">
-  <Version>1.1.0.2</Version>
+  <Version>1.1.0.3</Version>
   <!-- Select ""Korean"" as the language in the game settings! -->
   <Introduction>게임 설정에서 언어를 ""한국어""로 변경하세요!</Introduction>
   <Changes>
@@ -397,6 +398,8 @@ namespace Arstraea.KoreanPatch.Localization
     <Change>버그 수정 2 - 한글 입력 후 채팅 메시지가 전송되지 않던 문제 수정</Change>
     <!-- Bug fix 3 - Fix text input in Build Vision -->
     <Change>버그 수정 3 - Build Vision에 텍스트를 입력할 수 없던 문제 수정</Change>
+    <!-- Bug fix 4 - Restore text input in Sprocket Automation -->
+    <Change>버그 수정 4 - Sprocket Automation에서 글자를 입력할 수 없던 문제 수정</Change>
   </Changes>
 </KoreanPatchRelease>
 ";

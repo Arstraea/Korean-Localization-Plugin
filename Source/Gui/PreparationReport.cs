@@ -12,12 +12,13 @@ namespace Arstraea.KoreanPatch.Gui
     {
         internal static string Snapshot()
         {
-            return Format(Plugin.DisplayName + " " + typeof(Plugin).Assembly.GetName().Version + " / CLR / Windows",
+            string game = Format(Plugin.DisplayName + " " + typeof(Plugin).Assembly.GetName().Version + " / CLR / Windows",
                 Input.ImeBootstrap.Status, Input.ImeControlPolicy.SessionStatus,
                 "Input tracing: detailed=" + Input.ImeDiagnostics.Enabled + ".",
-                Fonts.FontStartup.Status, Fonts.FontModCompatibility.Status,
-                Fonts.BuildInfoFontSupport.Status, Localization.LanguageSupport.Status,
-                Mods.TextHudFontSupport.Status, Mods.RichHudDefaultFont.Status);
+                Fonts.FontStartup.Status, Localization.LanguageSupport.Status);
+            string mods = Format(Fonts.FontModCompatibility.Status, Fonts.BuildInfoFontSupport.Status,
+                Mods.TextHudFontSupport.Status, Mods.RichHudDefaultFont.Status, Mods.SprocketInput.Status);
+            return game + "\n\n" + mods;
         }
         internal static string Format(params string[] entries)
         {

@@ -30,6 +30,7 @@ namespace Arstraea.KoreanPatch
             Mods.TextHudFontSupport.Install();
             Mods.RichHudDefaultFont.Install();
             Mods.BuildVisionInput.Install();
+            Mods.SprocketInput.Install();
             ImeControlPolicy.InstallSessionHooks();
             Gui.ChatCommandAliases.Install();
             if (ImeBootstrap.CompositionHookInstalled) ChatImeSubmission.Install();
@@ -59,6 +60,7 @@ namespace Arstraea.KoreanPatch
         private static void UpdateClient()
         {
             ImeStartupPreparation.UpdateReadiness();
+            Mods.SprocketInput.UpdateFocus();
             ImeBootstrap.UpdateDiagnostics();
             ImeDiagnostics.Flush(line => MyLog.Default.WriteLine(line));
         }

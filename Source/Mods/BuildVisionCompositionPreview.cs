@@ -3,7 +3,6 @@ using System.Reflection;
 using Arstraea.KoreanPatch.Input;
 using HarmonyLib;
 using VRageMath;
-using VRage.Utils;
 
 namespace Arstraea.KoreanPatch.Mods
 {
@@ -262,6 +261,6 @@ namespace Arstraea.KoreanPatch.Mods
         }
 
         private static void Report(Exception error) =>
-            MyLog.Default?.WriteLine("[Arstraea.KoreanPatch] Build Vision composition preview unavailable: " + error.GetBaseException().Message);
+            BuildVisionInput.Report("composition preview unavailable; error=" + error.GetBaseException().Message);
     }
 }

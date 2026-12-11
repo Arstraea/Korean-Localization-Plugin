@@ -146,6 +146,18 @@ namespace Arstraea.KoreanPatch.Input
             if (processor != null) ImeHealthProbe.Tick(processor, processorAccess);
         }
 
+        internal static void TryConnectModEditor(VRage.IMyImeActiveControl target)
+        {
+            object processor = processorInstance?.GetValue(null);
+            if (processor != null) processorAccess.TryConnectModEditor(processor, target);
+        }
+
+        internal static void DisconnectModEditor(VRage.IMyImeActiveControl target)
+        {
+            object processor = processorInstance?.GetValue(null);
+            if (processor != null) processorAccess.DisconnectModEditor(processor, target);
+        }
+
         private static void GameActivationPostfix(object __instance)
         { if (ImeDiagnostics.WantsHealth) ImeDiagnostics.Record("game-activate", health: true, metadata: processorAccess.Snapshot(__instance)); }
         private static bool GameActivationPrefix(object __instance, VRage.IMyImeActiveControl __0)
