@@ -14,6 +14,7 @@ namespace Arstraea.KoreanPatch
         internal bool HidePlatformIcons = true;
         internal InputLanguagePolicy InputLanguage = InputLanguagePolicy.EnglishExceptChat;
         internal bool VanillaScriptEditor = true;
+        internal bool DetailedInputTracing;
         internal static PluginSettings Current { get; private set; } = new PluginSettings();
         internal static string PathForSettings => Path.Combine(PluginPaths.Root, "settings.xml");
 
@@ -29,6 +30,7 @@ namespace Arstraea.KoreanPatch
                 bool flag;
                 if (bool.TryParse((string)root.Element("HidePlatformIcons"), out flag)) value.HidePlatformIcons = flag;
                 if (bool.TryParse((string)root.Element("VanillaScriptEditor"), out flag)) value.VanillaScriptEditor = flag;
+                if (bool.TryParse((string)root.Element("DetailedInputTracing"), out flag)) value.DetailedInputTracing = flag;
                 InputLanguagePolicy policy;
                 if (Enum.TryParse((string)root.Element("InputLanguagePolicy"), out policy)
                     && Enum.IsDefined(typeof(InputLanguagePolicy), policy)) value.InputLanguage = policy;
@@ -40,6 +42,7 @@ namespace Arstraea.KoreanPatch
         {
             PluginPaths.RequireWritableRoot();
             Current = Read(PathForSettings);
+            ImeDiagnostics.ConfigureAtStartup(Current.DetailedInputTracing);
         }
 
         internal static void Write(string path, PluginSettings value)
@@ -52,7 +55,8 @@ namespace Arstraea.KoreanPatch
             {
                 new XElement("KoreanPatch", new XElement("HidePlatformIcons", value.HidePlatformIcons),
                     new XElement("InputLanguagePolicy", value.InputLanguage),
-                    new XElement("VanillaScriptEditor", value.VanillaScriptEditor)).Save(temporary);
+                    new XElement("VanillaScriptEditor", value.VanillaScriptEditor),
+                    new XElement("DetailedInputTracing", value.DetailedInputTracing)).Save(temporary);
                 if (File.Exists(path)) File.Replace(temporary, path, null); else File.Move(temporary, path);
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
@@ -63,7 +67,6 @@ namespace Arstraea.KoreanPatch
             PluginPaths.RequireWritableRoot();
             Write(PathForSettings, value);
             Current = value;
-            Fonts.FontStartup.HidePlatformIcons = value.HidePlatformIcons;
             ImeControlPolicy.Policy.Configure(value.InputLanguage);
         }
     }

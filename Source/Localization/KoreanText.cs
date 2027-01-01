@@ -89,15 +89,65 @@ namespace Arstraea.KoreanPatch.Localization
         // Font settings
         internal const string FontSettingsHeading = "폰트 설정";
 
+        // (Restart required)
+        private const string RestartRequiredSuffix = " (재시작 필요)";
+
+        // * Restart the game after changing this setting for it to take effect.
+        private const string RestartRequiredTooltip = "\n* 변경 후 게임을 재시작해야 적용됩니다.";
+
         // Hide platform icons (restart required)
-        internal const string HidePlatformIconsLabel = "플랫폼 아이콘 숨기기 (재시작 필요)";
+        internal const string HidePlatformIconsName = "플랫폼 아이콘 숨기기";
+        internal const string HidePlatformIconsLabel = HidePlatformIconsName + RestartRequiredSuffix;
 
         // Hide platform icons shown next to names in chat and similar places.
         // * Restart the game after changing this setting for it to take effect.
-        internal const string HidePlatformIconsTooltip = "채팅 등에서 이름 옆에 표시되는 플랫폼 아이콘을 숨깁니다.\n* 변경 후 게임을 재시작해야 적용됩니다.";
+        internal const string HidePlatformIconsTooltip = "채팅 등에서 이름 옆에 표시되는 플랫폼 아이콘을 숨깁니다." + RestartRequiredTooltip;
 
         // Logs for this run
         internal const string RunLogsHeading = "이번 실행 관련 로그";
+
+        // Detailed input tracing (restart required)
+        internal const string DetailedInputTracingName = "상세 입력 추적";
+        internal const string DetailedInputTracingLabel = DetailedInputTracingName + RestartRequiredSuffix;
+
+        // Record detailed diagnostic information in the game log to investigate Korean input problems.
+        // Enable only at the developer's request. Disable it after testing and reporting the issue.
+        // * The text you type is not recorded.
+        // * Restart the game after changing this setting for it to take effect.
+        internal const string DetailedInputTracingTooltip =
+            "한글 입력에 문제가 발생했을 때 원인을 파악하기 위한 상세 정보를 게임 로그에 기록합니다.\n"
+            + "제작자의 요청이 있을 때만 활성화하고, 확인 및 제보가 끝나면 비활성화해 주세요.\n"
+            + "* 입력한 문장 자체는 기록하지 않습니다." + RestartRequiredTooltip;
+
+        // Game restart
+        internal const string RestartTitle = "게임 재시작 안내";
+
+        // The following settings take effect after the game restarts.
+        internal const string RestartExplanation = "다음 설정은 게임을 재시작한 후 적용됩니다.";
+
+        // Would you like to restart the game now?
+        internal const string RestartQuestion = "지금 게임을 재시작하시겠습니까?";
+
+        // Enabled
+        internal const string RestartEnabled = "활성화";
+
+        // Disabled
+        internal const string RestartDisabled = "비활성화";
+
+        // Restart now
+        internal const string RestartNow = "지금 재시작";
+
+        // Hold the button for {0} seconds to restart the game.
+        internal const string RestartHoldHint = "버튼을 {0}초간 길게 누르면 게임을 재시작합니다.";
+
+        // Later
+        internal const string RestartLater = "나중에";
+
+        // Plugin settings saved. Apply or cancel pending changes in Pulsar before restarting.
+        internal const string RestartPendingProfile = "한글화 플러그인 설정을 저장했습니다.\nPulsar 목록에서 변경 사항을 적용하거나 취소한 후\n게임을 재시작해 주세요.";
+
+        // Settings saved. Automatic restart is unavailable. Please restart manually.
+        internal const string RestartUnavailable = "설정을 저장했습니다.\n자동으로 재시작할 수 없어 직접 게임을 재시작해 주세요.";
 
         // Save
         internal const string Save = "저장";
@@ -353,6 +403,9 @@ namespace Arstraea.KoreanPatch.Localization
         // Show game news
         internal const string ShowGameNews = "게임 소식 보기";
 
+        // Always show localization news first
+        internal const string PreferLocalizationNews = "한글화 소식을\n항상 먼저 표시";
+
         // Version: {0}
         internal const string NewsVersion = "버전: {0}";
 
@@ -370,36 +423,33 @@ namespace Arstraea.KoreanPatch.Localization
     internal static class PluginNews
     {
         // Select "Korean" as the language in the game settings!
-        // Korean text input + options for remembering Korean/English input state
-        // Automatically add Korean fonts to TextHudAPI, RichHudMaster, and Build Info
-        // Add translated datapad display and original-content protection
-        // Allow /f, /g, /w, and /gps to be typed with the Korean keyboard layout
-        // Bug fix 1 - Fix intermittent dropped Korean text input
-        // Bug fix 2 - Fix chat messages failing to send after typing in Korean
-        // Bug fix 3 - Fix text input in Build Vision
-        // Bug fix 4 - Restore text input in Sprocket Automation
+        // Add an option to always show localization news first
+        // Mark unread updates with a NEW badge
+        // Add a detailed input tracing option for debugging in plugin settings
+        // Prompt players to restart the game after changing settings that require a restart
+        // Bug fix 1 - Correct the caret position when moving between lines with Up and Down during Korean input
+        // Bug fix 2 - Prevent letters, digits, and symbols from appearing as full-width characters in the first input field after launch
+        // Bug fix 3 - Preserve Korean language support in mods when rejoining worlds on Pulsar 2.5
         internal const string Xml = @"<?xml version=""1.0"" encoding=""utf-8""?>
 <KoreanPatchRelease schemaVersion=""1"">
-  <Version>1.1.0.3</Version>
+  <Version>1.1.1</Version>
   <!-- Select ""Korean"" as the language in the game settings! -->
   <Introduction>게임 설정에서 언어를 ""한국어""로 변경하세요!</Introduction>
   <Changes>
-    <!-- Korean text input + options for remembering Korean/English input state -->
-    <Change>한글 입력 지원 + 한/영 입력 상태 기억 옵션 제공</Change>
-    <!-- Automatically add Korean fonts to TextHudAPI, RichHudMaster, and Build Info -->
-    <Change>TextHudAPI · RichHudMaster · Build Info 한글 폰트 자동 추가</Change>
-    <!-- Add translated datapad display and original-content protection -->
-    <Change>데이터패드에 번역 표시 및 원문 보호 기능 추가</Change>
-    <!-- Allow /f, /g, /w, and /gps to be typed with the Korean keyboard layout -->
-    <Change>/f, /g, /w, /gps 명령어가 한글이여도 작동하게 기능 추가</Change>
-    <!-- Bug fix 1 - Fix intermittent dropped Korean text input -->
-    <Change>버그 수정 1 - 한글 입력이 종종 씹히던 문제 수정</Change>
-    <!-- Bug fix 2 - Fix chat messages failing to send after typing in Korean -->
-    <Change>버그 수정 2 - 한글 입력 후 채팅 메시지가 전송되지 않던 문제 수정</Change>
-    <!-- Bug fix 3 - Fix text input in Build Vision -->
-    <Change>버그 수정 3 - Build Vision에 텍스트를 입력할 수 없던 문제 수정</Change>
-    <!-- Bug fix 4 - Restore text input in Sprocket Automation -->
-    <Change>버그 수정 4 - Sprocket Automation에서 글자를 입력할 수 없던 문제 수정</Change>
+    <!-- Add an option to always show localization news first -->
+    <Change>한글화 소식을 항상 먼저 표시하는 옵션 추가</Change>
+    <!-- Mark unread updates with a NEW badge -->
+    <Change>확인하지 않은 업데이트 소식에 NEW 표시 추가</Change>
+    <!-- Add a detailed input tracing option for debugging in plugin settings -->
+    <Change>플러그인 설정에 디버깅용 상세 입력 추적 옵션 추가</Change>
+    <!-- Prompt players to restart the game after changing settings that require a restart -->
+    <Change>재시작이 필요한 설정 변경 시 게임 재시작 안내 추가</Change>
+    <!-- Bug fix 1 - Correct the caret position when moving between lines with Up and Down during Korean input -->
+    <Change>버그 수정 1 - 한글 입력 중 위아래 방향키로 줄 이동 시 커서 위치 보정</Change>
+    <!-- Bug fix 2 - Prevent letters, digits, and symbols from appearing as full-width characters in the first input field after launch -->
+    <Change>버그 수정 2 - 첫 입력창에서 영문·숫자·기호가 전각으로 입력되던 문제 수정</Change>
+    <!-- Bug fix 3 - Preserve Korean language support in mods when rejoining worlds on Pulsar 2.5 -->
+    <Change>버그 수정 3 - Pulsar 2.5에서 월드 재입장 시 모드 한글 지원 보완</Change>
   </Changes>
 </KoreanPatchRelease>
 ";

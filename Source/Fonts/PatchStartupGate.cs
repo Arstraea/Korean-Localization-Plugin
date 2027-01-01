@@ -6,11 +6,11 @@ using System.Windows.Forms;
 
 namespace Arstraea.KoreanPatch.Fonts
 {
-    // Preloader 예외는 로더가 잡고 계속 실행한다. 취소는 예외가 아닌 명시적
-    // 종료로 처리하며, 게임 파일 적용/복구가 끝난 뒤에만 선택을 받는다.
+    // 훅 밖으로 나간 예외는 Pulsar 2.4에서는 실행을 계속하지만 2.5에서는 종료를 유발한다.
+    // 취소는 두 버전 모두 준비 작업과 잠금 해제를 마친 뒤 명시적으로 처리한다.
     //
-    // Pulsar catches preloader exceptions and continues. Cancellation must exit
-    // explicitly, after file application/recovery and all installer locks finish.
+    // An escaped hook exception lets Pulsar 2.4 continue but terminates 2.5.
+    // Handle cancellation explicitly on both, after preparation and lock release.
     internal static class PatchStartupGate
     {
         internal static void Complete()
@@ -88,7 +88,12 @@ namespace Arstraea.KoreanPatch.Fonts
                 try
                 {
                     var tools = pulsar.GetType("Pulsar.Shared.Tools", true);
-                    var client = tools.GetProperty("Interface").GetValue(null) as IDisposable;
+                    // Pulsar 2.5에서 같은 속성의 접근 범위가 public에서 internal로 바뀌었다.
+                    //
+                    // Pulsar 2.5 moved the same static property from public to internal.
+                    var property = tools.GetProperty("Interface", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                        ?? throw new MissingMemberException(tools.FullName, "Interface");
+                    var client = property.GetValue(null) as IDisposable;
                     client?.Dispose();
                 }
                 catch (Exception error) { failure = error; }

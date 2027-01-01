@@ -15,6 +15,8 @@ namespace Arstraea.KoreanPatch.Localization
     {
         internal string LastSeenVersion, InstalledVersion, LastNotifiedVersion, LastConfirmedPluginVersion;
         internal string GameContentPath;
+        internal bool PreferLocalizationNews;
+        internal string LastViewedGameNews;
 
         internal static string PathFor(string content)
         {
@@ -32,7 +34,9 @@ namespace Arstraea.KoreanPatch.Localization
                     throw new InvalidDataException("Unsupported translation state schema.");
                 return new TranslationState { GameContentPath = Value(root, "GameContentPath"), LastSeenVersion = Value(root, "LastSeenVersion"),
                     InstalledVersion = Value(root, "InstalledVersion"), LastNotifiedVersion = Value(root, "LastNotifiedVersion"),
-                    LastConfirmedPluginVersion = Value(root, "LastConfirmedPluginVersion") };
+                    LastConfirmedPluginVersion = Value(root, "LastConfirmedPluginVersion"),
+                    PreferLocalizationNews = bool.TryParse(Value(root, "PreferLocalizationNews"), out bool prefer) && prefer,
+                    LastViewedGameNews = Value(root, "LastViewedGameNews") };
             }
             catch (Exception error) when (ReleaseMetadata.IsFileError(error))
             { notes.Add("Translation version state could not be read: " + error.Message); return new TranslationState(); }
@@ -58,12 +62,14 @@ namespace Arstraea.KoreanPatch.Localization
                 if (GameContentPath != null) root.Add(new XElement("GameContentPath", GameContentPath));
                 if (LastConfirmedPluginVersion != null)
                     root.Add(new XElement("LastConfirmedPluginVersion", LastConfirmedPluginVersion));
+                if (PreferLocalizationNews) root.Add(new XElement("PreferLocalizationNews", true));
+                if (LastViewedGameNews != null) root.Add(new XElement("LastViewedGameNews", LastViewedGameNews));
                 string xml = root.ToString();
                 if (File.Exists(path) && File.ReadAllText(path) == xml) return;
                 // 설치 경로·배포 기록이 모두 없으면 빈 추적 파일을 굳이 만들지 않는다.
                 // Skip an empty file when neither source path nor release bookkeeping is available.
                 if (!File.Exists(path) && GameContentPath == null && LastSeenVersion == null && InstalledVersion == null && LastNotifiedVersion == null
-                    && LastConfirmedPluginVersion == null) return;
+                    && LastConfirmedPluginVersion == null && !PreferLocalizationNews && LastViewedGameNews == null) return;
                 temporary = FilePaths.Temporary(path);
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllText(temporary, xml, new UTF8Encoding(false));

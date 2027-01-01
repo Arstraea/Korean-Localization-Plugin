@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <KoreanPatchRelease schemaVersion="1">
-  <Version>1.1.0.3</Version>
+  <Version>1.1.1</Version>
   <!-- Select "Korean" as the language in the game settings! -->
   <Introduction>게임 설정에서 언어를 "한국어"로 변경하세요!</Introduction>
   <Changes>
-    <!-- Korean text input + options for remembering Korean/English input state -->
-    <Change>한글 입력 지원 + 한/영 입력 상태 기억 옵션 제공</Change>
-    <!-- Automatically add Korean fonts to TextHudAPI, RichHudMaster, and Build Info -->
-    <Change>TextHudAPI · RichHudMaster · Build Info 한글 폰트 자동 추가</Change>
-    <!-- Add translated datapad display and original-content protection -->
-    <Change>데이터패드에 번역 표시 및 원문 보호 기능 추가</Change>
-    <!-- Allow /f, /g, /w, and /gps to be typed with the Korean keyboard layout -->
-    <Change>/f, /g, /w, /gps 명령어가 한글이여도 작동하게 기능 추가</Change>
-    <!-- Bug fix 1 - Fix intermittent dropped Korean text input -->
-    <Change>버그 수정 1 - 한글 입력이 종종 씹히던 문제 수정</Change>
-    <!-- Bug fix 2 - Fix chat messages failing to send after typing in Korean -->
-    <Change>버그 수정 2 - 한글 입력 후 채팅 메시지가 전송되지 않던 문제 수정</Change>
-    <!-- Bug fix 3 - Fix text input in Build Vision -->
-    <Change>버그 수정 3 - Build Vision에 텍스트를 입력할 수 없던 문제 수정</Change>
-    <!-- Bug fix 4 - Restore text input in Sprocket Automation -->
-    <Change>버그 수정 4 - Sprocket Automation에서 글자를 입력할 수 없던 문제 수정</Change>
+    <!-- Add an option to always show localization news first -->
+    <Change>한글화 소식을 항상 먼저 표시하는 옵션 추가</Change>
+    <!-- Mark unread updates with a NEW badge -->
+    <Change>확인하지 않은 업데이트 소식에 NEW 표시 추가</Change>
+    <!-- Add a detailed input tracing option for debugging in plugin settings -->
+    <Change>플러그인 설정에 디버깅용 상세 입력 추적 옵션 추가</Change>
+    <!-- Prompt players to restart the game after changing settings that require a restart -->
+    <Change>재시작이 필요한 설정 변경 시 게임 재시작 안내 추가</Change>
+    <!-- Bug fix 1 - Correct the caret position when moving between lines with Up and Down during Korean input -->
+    <Change>버그 수정 1 - 한글 입력 중 위아래 방향키로 줄 이동 시 커서 위치 보정</Change>
+    <!-- Bug fix 2 - Prevent letters, digits, and symbols from appearing as full-width characters in the first input field after launch -->
+    <Change>버그 수정 2 - 첫 입력창에서 영문·숫자·기호가 전각으로 입력되던 문제 수정</Change>
+    <!-- Bug fix 3 - Preserve Korean language support in mods when rejoining worlds on Pulsar 2.5 -->
+    <Change>버그 수정 3 - Pulsar 2.5에서 월드 재입장 시 모드 한글 지원 보완</Change>
   </Changes>
 </KoreanPatchRelease>

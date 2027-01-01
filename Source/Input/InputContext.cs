@@ -16,11 +16,13 @@ namespace Arstraea.KoreanPatch.Input
         internal readonly WeakReference Target, Screen;
         internal readonly string Key;
         internal readonly bool Chat, Script, Multiline;
+        internal readonly MultilineNavigation Navigation;
 
         internal InputContext(IMyImeActiveControl target, IVRageGuiScreen fallback)
         {
             Target = new WeakReference(target);
             Multiline = target is MyGuiControlMultilineEditableText;
+            if (Multiline) Navigation = new MultilineNavigation();
             var control = target as MyGuiControlBase;
             var path = new StringBuilder();
             MyGuiScreenBase screen = null;

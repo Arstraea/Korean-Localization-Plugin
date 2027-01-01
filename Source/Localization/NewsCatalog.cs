@@ -13,8 +13,31 @@ namespace Arstraea.KoreanPatch.Localization
         private readonly TranslationState state;
         private readonly string statePath;
         internal bool Available => Pack != null || Plugin != null;
-        internal bool Pending => (Pack != null && state.HasPendingNews(Pack)) || (Plugin != null
-            && !string.Equals(Plugin.Version, state.LastConfirmedPluginVersion, StringComparison.Ordinal));
+        internal bool PackPending => state.HasPendingNews(Pack);
+        internal bool PluginPending => Plugin != null
+            && !string.Equals(Plugin.Version, state.LastConfirmedPluginVersion, StringComparison.Ordinal);
+        internal bool Pending => PackPending || PluginPending;
+        internal bool PreferLocalization => state.PreferLocalizationNews;
+        internal bool ShowLocalizationFirst => PreferLocalization || Pending;
+
+        internal void SetPreference(bool prefer, List<string> notes)
+        {
+            if (prefer == PreferLocalization) return;
+            var saved = TranslationState.Load(statePath, notes);
+            saved.PreferLocalizationNews = state.PreferLocalizationNews = prefer;
+            saved.SaveIfChanged(statePath, notes);
+        }
+
+        internal bool GamePending(string key) => !string.IsNullOrEmpty(key)
+            && !string.Equals(state.LastViewedGameNews, key, StringComparison.Ordinal);
+
+        internal void MarkGameViewed(string key, List<string> notes)
+        {
+            if (!GamePending(key)) return;
+            var saved = TranslationState.Load(statePath, notes);
+            saved.LastViewedGameNews = state.LastViewedGameNews = key;
+            saved.SaveIfChanged(statePath, notes);
+        }
 
         internal NewsCatalog(ReleaseMetadata pack, ReleaseMetadata plugin, TranslationState state, string statePath)
         {

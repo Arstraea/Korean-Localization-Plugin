@@ -5,12 +5,15 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>Arstraea.KoreanPatch</AssemblyName>
     <RootNamespace>Arstraea.KoreanPatch</RootNamespace>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.3</AssemblyVersion>
+    <Version>1.1.1</Version>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
     <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
     <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
     <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- 로컬 DLL 자동 탐색이 지정된 로더의 참조를 가리지 않게 한다. -->
+    <!-- Do not let local DLL candidates override the selected loader's HintPath. -->
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
   </PropertyGroup>
   <Import Project="Local.props" Condition="Exists('Local.props')" />
@@ -19,6 +22,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Source/**/*.cs" />
+    <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(GameBinPath)/Microsoft.CodeAnalysis.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(GameBinPath)/Microsoft.CodeAnalysis.CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections.Immutable"><HintPath>$(GameBinPath)/System.Collections.Immutable.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage"><HintPath>$(GameBinPath)/VRage.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Math"><HintPath>$(GameBinPath)/VRage.Math.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRage.Library"><HintPath>$(GameBinPath)/VRage.Library.dll</HintPath><Private>false</Private></Reference>

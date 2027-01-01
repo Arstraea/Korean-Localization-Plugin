@@ -16,6 +16,8 @@ namespace Arstraea.KoreanPatch.Input
         private sealed class SavedMode
         {
             public ImeMode? Value;
+            public ImeMode AwaitingFocus;
+            public InputContext FocusContext;
             public bool RestoringFocus;
             public int Epoch;
         }
@@ -57,6 +59,13 @@ namespace Arstraea.KoreanPatch.Input
         // 창 스레드에서 GUI를 조회하지 않고 활성화 때 판정한 편집 종류만 사용한다.
         // Use the editor kind captured on activation; never inspect GUI controls on the window thread.
         internal static bool AllowsLineBreak { get { return current?.Multiline == true; } }
+        internal static MultilineNavigation NavigationFor(object target)
+        {
+            InputContext context = current;
+            return context?.Navigation != null && ReferenceEquals(context.Target.Target, target)
+                ? context.Navigation : null;
+        }
+        internal static MultilineNavigation Navigation => current?.Navigation;
         internal static InputContext CurrentChat
         {
             get
@@ -97,6 +106,7 @@ namespace Arstraea.KoreanPatch.Input
             Action enter = () =>
             {
                 Control receiver = ImeReceiver.ExistingOrOriginal(original);
+                CancelFocusCheck(receiver);
                 receiver.ImeMode = ImeMode.Disable;
                 original.ImeMode = ImeMode.Disable;
                 Control owner = original.Parent;
@@ -142,7 +152,9 @@ namespace Arstraea.KoreanPatch.Input
                 if (next != null) Policy.Activate(next.Target.Target, next.Key, next.Chat, ImeMode.Alpha, next.Screen.Target);
                 current = next ?? current;
                 receiver = ImeReceiver.GetOrCreate(__instance);
+                CancelFocusCheck(receiver);
                 if (ReferenceEquals(receiver, __instance)) return true;
+                current?.Navigation?.Attach(receiver as ImeReceiver);
                 receiver.ImeMode = ImeMode.On;
                 FocusIfActive(receiver);
                 return false;
@@ -155,15 +167,51 @@ namespace Arstraea.KoreanPatch.Input
             }
             saved.Value = null;
             receiver = ImeReceiver.GetOrCreate(__instance);
+            current?.Navigation?.Attach(receiver as ImeReceiver);
+            var activation = current;
+            CancelFocusCheck(receiver);
             receiver.ImeMode = selected;
             FocusIfActive(receiver);
+            if (!ReferenceEquals(current, activation) || receiver.IsDisposed || receiver.ImeMode == ImeMode.Disable)
+                return false;
+            if (receiver.Focused)
+                NativeIme.CheckKoreanActivation(receiver.Handle, selected == ImeMode.Hangul);
+            else if (receiver is ImeReceiver && activation != null)
+            {
+                var delayed = modes.GetOrCreateValue(receiver);
+                delayed.AwaitingFocus = selected;
+                delayed.FocusContext = activation;
+            }
             ImeHealthProbe.NativeState(receiver, "receiver-activated");
             return false;
+        }
+
+        // 게임 창이 비활성 상태이면 첫 포커스가 늦게 올 수 있다. 해당 입력칸에 대해서만
+        // 한 번 확인하고 이후 Alt+Tab 복귀나 사용자의 한/영 전환에는 개입하지 않는다.
+        //
+        // The initial focus may arrive later while the game is in the background. Consume
+        // this check once for the same field, never replay it on subsequent Alt+Tab returns.
+        internal static ImeMode? TakeDelayedMode(Control receiver)
+        {
+            SavedMode saved;
+            if (!modes.TryGetValue(receiver, out saved) || saved.FocusContext == null) return null;
+            var context = saved.FocusContext;
+            saved.FocusContext = null;
+            if (!ReferenceEquals(current, context) || receiver.ImeMode == ImeMode.Disable) return null;
+            return saved.AwaitingFocus;
+        }
+
+        internal static void CancelFocusCheck(Control receiver)
+        {
+            SavedMode saved;
+            if (!modes.TryGetValue(receiver, out saved)) return;
+            saved.FocusContext = null;
         }
 
         internal static bool DeactivatePrefix(Control __instance)
         {
             Control receiver = ImeReceiver.ExistingOrOriginal(__instance);
+            CancelFocusCheck(receiver);
             ImeHealthProbe.NativeState(receiver, "receiver-deactivating");
             int conversion;
             if (NativeIme.IsKoreanLayout() && receiver.IsHandleCreated

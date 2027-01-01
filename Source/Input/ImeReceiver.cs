@@ -19,6 +19,51 @@ namespace Arstraea.KoreanPatch.Input
         private static PropertyInfo processorInstance;
         private static MethodInfo processorWndProc;
         private readonly MessageHandler handler;
+        private volatile int navigationEpoch;
+        private volatile int compositionRevision;
+        internal int CompositionRevision => compositionRevision;
+        private volatile int candidateLists;
+        internal int NavigationEpoch => navigationEpoch;
+        internal bool ChoosingCandidate => candidateLists != 0;
+
+        // 창 스레드에서만 후보 목록과 포커스 세대를 갱신한다. 이전 창/조합의
+        // 확정 요청이 새 조합을 종료하거나 한자 후보 선택을 가로채지 않게 한다.
+        //
+        // Only the window thread advances this generation. A stale request must
+        // neither complete a new composition nor intercept Hanja candidate keys.
+        private void ObserveNavigation(ref Message message)
+        {
+            switch (message.Msg)
+            {
+                case 0x0282: // WM_IME_NOTIFY
+                    int mask = unchecked((int)message.LParam.ToInt64());
+                    if (message.WParam.ToInt64() == 5) // IMN_OPENCANDIDATE
+                    {
+                        candidateLists |= mask == 0 ? 1 : mask;
+                        navigationEpoch++;
+                    }
+                    else if (message.WParam.ToInt64() == 4) // IMN_CLOSECANDIDATE
+                        candidateLists &= mask == 0 ? 0 : ~mask;
+                    break;
+                case 0x0008: // WM_KILLFOCUS
+                case 0x0051: // WM_INPUTLANGCHANGE
+                    ImeControlPolicy.CancelFocusCheck(this);
+                    candidateLists = 0;
+                    navigationEpoch++;
+                    break;
+                case 0x010d: // WM_IME_STARTCOMPOSITION
+                    ImeControlPolicy.CancelFocusCheck(this);
+                    navigationEpoch++;
+                    break;
+                case 0x010e: // WM_IME_ENDCOMPOSITION
+                case 0x010f: // WM_IME_COMPOSITION
+                    compositionRevision++;
+                    break;
+                case 0x0100: // WM_KEYDOWN
+                    if (message.WParam.ToInt64() == (int)Keys.Escape) navigationEpoch++;
+                    break;
+            }
+        }
 
         internal ImeReceiver(MessageHandler handler)
         {
@@ -132,6 +177,7 @@ namespace Arstraea.KoreanPatch.Input
 
         private void ProcessNativeMessage(ref Message message)
         {
+            ObserveNavigation(ref message);
             ImeBootstrap.ObserveNativeMessage(this, ref message);
             int kind = message.Msg;
             if (kind == 0x0106 || kind == 0x0107)
@@ -166,6 +212,11 @@ namespace Arstraea.KoreanPatch.Input
                 return;
             }
             base.WndProc(ref message);
+            if (kind == 0x0007 && Focused) // WM_SETFOCUS
+            {
+                var selected = ImeControlPolicy.TakeDelayedMode(this);
+                if (selected.HasValue) NativeIme.CheckKoreanActivation(Handle, selected.Value == ImeMode.Hangul);
+            }
             // 영문 레이아웃에서 활성화한 뒤 Win+Space로 한국어로 돌아온 경우도 반각을 유지한다.
             //
             // Keep half-width mode when a receiver activated in English switches to Korean.

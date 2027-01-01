@@ -169,6 +169,7 @@ namespace Arstraea.KoreanPatch.Input
         private static void GameDeactivationPrefix(object __instance)
         {
             ChatImeSubmission.Forget(ImeControlPolicy.CurrentChat?.Target.Target);
+            ImeControlPolicy.Navigation?.Reset();
             if (ImeDiagnostics.WantsHealth) ImeDiagnostics.Record("game-deactivate-before", health: true, metadata: processorAccess.Snapshot(__instance));
         }
         private static void GameDeactivationPostfix(object __instance)

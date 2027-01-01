@@ -139,6 +139,7 @@ namespace Arstraea.KoreanPatch.Input
                 target.DeactivateIme();
                 owners.GetOrCreateValue(processor).Korean = false;
                 ChatImeSubmission.Ended(target, provisional.Length > 0);
+                ImeControlPolicy.NavigationFor(target)?.Ended(provisional.Length > 0);
                 if (trace) ImeDiagnostics.Record("ui-end", removed: provisional.Length, origin: origin, metadata: Snapshot(processor)
                     + " caretBefore=" + beforeCaret + " caretAfter=" + CaretIndex(target));
             }, origin, "end");
@@ -167,8 +168,13 @@ namespace Arstraea.KoreanPatch.Input
                 int beforeCaret = trace ? CaretIndex(target) : -1;
                 int selectionLength = trace ? target.GetSelectionLength() : 0;
                 if (plan.RemoveCount > 0) target.KeypressBackspaceMultiple(false, plan.RemoveCount);
-                if (plan.Commit.Length > 0) target.InsertCharMultiple(true, plan.Commit);
+                if (plan.Commit.Length > 0)
+                {
+                    target.InsertCharMultiple(true, plan.Commit);
+                    MultilineNavigation.UpdateColumn(target);
+                }
                 if (plan.Composition.Length > 0) target.InsertCharMultiple(false, plan.Composition);
+                ImeControlPolicy.NavigationFor(target)?.Applied(plan.Commit.Length > 0, plan.Composition.Length > 0);
                 ChatImeSubmission.Applied(target, plan.Commit.Length > 0, plan.Composition.Length > 0);
                 if (!commitOnly)
                 {
@@ -206,6 +212,7 @@ namespace Arstraea.KoreanPatch.Input
             composing.SetValue(processor, true);
             target.IsImeActive = true;
             ChatImeSubmission.Begin(target);
+            ImeControlPolicy.NavigationFor(target)?.Reset();
             ImeDiagnostics.Record("ui-start");
         }
 

@@ -1,4 +1,8 @@
 using Arstraea.KoreanPatch.Localization;
+using System;
+using HarmonyLib;
+using Microsoft.CodeAnalysis.CSharp;
+using VRage.Scripting;
 using System.Runtime.CompilerServices;
 using Arstraea.KoreanPatch.Input;
 using VRage.Plugins;
@@ -11,6 +15,40 @@ namespace Arstraea.KoreanPatch
         internal const string DisplayName = "Korean Localization Plugin";
         internal const string DisplayTitle = KoreanText.PluginTitle;
         private bool clientInitialized;
+
+        // Pulsar의 모드 컴파일 콜백. CLR의 Harmony 3은 같은 이름으로 다시 로드된 모드의
+        // 메서드를 구별하지 못한다. 직접 패치하는 모드의 재컴파일만 구별하고, 저장 경로에
+        // 사용되는 모듈 이름과 원본 스크립트는 그대로 둔다.
+        //
+        // Pulsar's compilation callback. On CLR, Harmony 3 cannot bind a second mod
+        // assembly with the same name. Distinguish recompilations of patched scripts
+        // only, preserving the module name used by mod storage and all source trees.
+        internal static CSharpCompilation Rewrite(CSharpCompilation compilation, MyApiTarget target)
+        {
+            if (target != MyApiTarget.Mod) return compilation;
+            var name = compilation.AssemblyName;
+            switch (name)
+            {
+                case "1965654081.sbm_RichHudFramework":
+                case "758597413.sbm_HUDApi":
+                case "1697184408.sbm_BuildVision2":
+                case "3841033860.sbm_Sprocket Automation":
+                    break;
+                default:
+                    return compilation;
+            }
+            if (typeof(Harmony).Assembly.GetName().Version.Major < 3 || !ClientHost.CanRunClient)
+                return compilation;
+
+            foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (loaded.IsDynamic || !string.Equals(loaded.GetName().Name, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return compilation.WithOptions(compilation.Options.WithModuleName(compilation.SourceModule.Name))
+                    .WithAssemblyName(name + ".KoreanPatch." + Guid.NewGuid().ToString("N"));
+            }
+            return compilation;
+        }
 
         // Init은 창 생성 이후다. 여기서 초기 패치를 뒤늦게 재시도하지 않는다.
         //
@@ -33,7 +71,11 @@ namespace Arstraea.KoreanPatch
             Mods.SprocketInput.Install();
             ImeControlPolicy.InstallSessionHooks();
             Gui.ChatCommandAliases.Install();
-            if (ImeBootstrap.CompositionHookInstalled) ChatImeSubmission.Install();
+            if (ImeBootstrap.CompositionHookInstalled)
+            {
+                ChatImeSubmission.Install();
+                MultilineNavigation.Install();
+            }
             Gui.RichTextSpacing.Install();
             Gui.ScriptEditorNotice.Install();
             Gui.DatapadProtection.Install();

@@ -18,12 +18,18 @@ namespace Arstraea.KoreanPatch.Input
         private static readonly Stopwatch clock = Stopwatch.StartNew();
         private static long sequence;
         private static int detailCount, healthCount, dropped;
-        // 공개 실행에서는 입력 추적과 주기적 네이티브 상태 조회를 하지 않는다.
-        // 문제 재현용 실행에서만 환경 변수로 켜며 입력 본문은 계속 기록하지 않는다.
+        // 창을 만들 때 진단용 수신기를 연결하므로 실행 중 설정을 저장해도 추적 상태는 바꾸지 않는다.
+        // 개발용 환경 변수는 이 프로세스에서만 우선하며 저장할 체크 상태에는 반영하지 않는다.
         //
-        // Public runs omit input traces/native health polling. Opt in for reproduction;
-        // typed contents remain excluded even when tracing is enabled.
-        internal static bool Enabled = Environment.GetEnvironmentVariable("KOREANPATCH_IME_TRACE") == "1";
+        // Diagnostic listeners attach at window creation. Saving options must not change live tracing.
+        // The environment override applies only to this process and never changes the saved preference.
+        internal static readonly bool EnvironmentOverride = Environment.GetEnvironmentVariable("KOREANPATCH_IME_TRACE") == "1";
+        internal static bool Enabled { get; private set; } = EnvironmentOverride;
+
+        internal static void ConfigureAtStartup(bool requested)
+        {
+            Enabled = EnvironmentOverride || requested;
+        }
 
         // 한도 도달 안내 한 건까지 허용한다. 이후에는 호출자가 문자열/네이티브
         // 상태를 만들기 전에 중단한다. 실제 입력 처리를 이 조건으로 막지 않는다.

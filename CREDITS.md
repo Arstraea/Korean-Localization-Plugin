@@ -10,7 +10,7 @@ The plugin code terms are in [LICENSE](LICENSE). Fonts and third-party materials
 
 | 대상 | 출처 | 사용 방식 |
 | --- | --- | --- |
-| Harmony 2 | Andreas Pardeike 및 기여자 · [Harmony](https://github.com/pardeike/Harmony) · [MIT](https://github.com/pardeike/Harmony/blob/master/LICENSE) | 설치된 Pulsar의 라이브러리를 참조합니다. DLL을 동봉하지 않습니다. |
+| Harmony | Andreas Pardeike 및 기여자 · [Harmony](https://github.com/pardeike/Harmony) · [MIT](https://github.com/pardeike/Harmony/blob/master/LICENSE) | 설치된 Pulsar의 라이브러리를 참조합니다. DLL을 동봉하지 않습니다. |
 | Mono.Cecil | [Mono.Cecil](https://github.com/jbevain/cecil) · [MIT](https://github.com/jbevain/cecil/blob/master/LICENSE.txt) | 설치된 Pulsar의 라이브러리를 참조합니다. DLL을 동봉하지 않습니다. |
 | Pulsar | [Pulsar](https://github.com/SpaceGT/Pulsar) | Preloader와 플러그인 로딩 계약을 사용합니다. 로더 코드·바이너리는 동봉하지 않습니다. |
 | Space Engineers / VRage / SharpDX | 게임 설치본과 그 의존 라이브러리 | 설치된 DLL을 참조합니다. 게임 코드·바이너리는 재배포하지 않습니다. |

@@ -33,12 +33,14 @@ namespace Arstraea.KoreanPatch.Gui
         private const float FooterSeparator = 0.30f;
         private const float LogBottomGap = 0.03f;
         private const float ValueLeft = -0.075f;
-        private static readonly Vector4 HeadingColor = new Color(92, 209, 229).ToVector4();
+        internal static readonly Vector4 HeadingColor = new Color(92, 209, 229).ToVector4();
         private static readonly Vector4 CopyErrorColor = new Color(UiTextColors.SoftRedR, UiTextColors.SoftRedG, UiTextColors.SoftRedB).ToVector4();
         private static SettingsScreen active;
         private MyGuiControlCheckbox hideIcons;
         private MyGuiControlCombobox inputLanguage;
         private MyGuiControlCheckbox vanillaEditor;
+        private MyGuiControlCheckbox detailedInputTracing;
+        private bool finishing;
         private string preparationReport;
         private MyGuiControlLabel copyFeedback;
 
@@ -68,9 +70,10 @@ namespace Arstraea.KoreanPatch.Gui
         {
             // 해상도/GUI 재구성 시에도 저장하지 않은 체크 상태를 유지한다.
             // Preserve the unsaved selection across GUI recreation (e.g. resolution changes).
-            bool selected = hideIcons == null ? FontStartup.HidePlatformIcons : hideIcons.IsChecked;
+            bool selected = hideIcons == null ? PluginSettings.Current.HidePlatformIcons : hideIcons.IsChecked;
             long language = inputLanguage == null ? (long)PluginSettings.Current.InputLanguage : inputLanguage.GetSelectedKey();
             bool vanilla = vanillaEditor == null ? PluginSettings.Current.VanillaScriptEditor : vanillaEditor.IsChecked;
+            bool trace = detailedInputTracing?.IsChecked ?? PluginSettings.Current.DetailedInputTracing;
             base.RecreateControls(constructor);
             AddCaption(Plugin.DisplayTitle, captionScale: 0.75f);
             Heading(KoreanText.InputSettingsHeading, InputHeading);
@@ -111,15 +114,10 @@ namespace Arstraea.KoreanPatch.Gui
             Controls.Add(hideIcons);
 
             float logRuleY = Heading(KoreanText.RunLogsHeading, LogHeading);
+            detailedInputTracing = AddTracingOption(this, trace);
 
-            var details = new MyGuiControlMultilineText(position: new Vector2(Left + Indent, LogTop),
-                size: new Vector2(valueRight - Left - Indent, FooterSeparator - LogBottomGap - LogTop), font: "White", textScale: 0.58f,
-                textAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP,
-                textBoxAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP,
-                drawScrollbarV: true, drawScrollbarH: false, selectable: true);
-            details.OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP;
             preparationReport = PreparationReport.Snapshot();
-            details.Text = new StringBuilder(preparationReport);
+            var details = CreateLogBody(valueRight, preparationReport);
             Controls.Add(details);
             // 세로 스크롤바는 텍스트 영역 상단에서 시작한다. 구분선과 그 상단의 중간을
             // 기준으로 하되 실제 화면 검토에 따라 왼쪽 8px·아래 3px를 보정한다.
@@ -157,9 +155,51 @@ namespace Arstraea.KoreanPatch.Gui
             Controls.Add(save);
             Controls.Add(new MyGuiControlButton(position: new Vector2(0.14f, 0.35f),
                 text: new StringBuilder(KoreanText.Cancel), textScale: 0.72f,
-                onButtonClick: button => CloseScreen()));
+                onButtonClick: button => Canceling()));
             FocusedControl = inputLanguage;
         }
+
+        internal static MyGuiControlCheckbox AddTracingOption(MyGuiScreenBase screen, bool selected)
+        {
+            float pixel = MyGuiManager.GetNormalizedSizeFromScreenSize(new Vector2(0f, 1f)).Y;
+            float row = LogTop - 0.018f + 4f * pixel;
+            const string help = KoreanText.DetailedInputTracingTooltip;
+            var label = new MyGuiControlLabel(position: new Vector2(Left + Indent, row),
+                text: KoreanText.DetailedInputTracingLabel, font: "White", textScale: 0.72f,
+                originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+            label.SetToolTip(help);
+            screen.Controls.Add(label);
+            const MyGuiControlCheckboxStyleEnum style = MyGuiControlCheckboxStyleEnum.Debug;
+            var checkbox = new MyGuiControlCheckbox(visualStyle: style, isChecked: selected, toolTip: help);
+            checkbox.Position = new Vector2(label.Position.X + label.Size.X + 0.02f + checkbox.Size.X / 2, row);
+            // 로그 드래그와 클릭 영역 사이에 1픽셀을 남긴다. 게임이 포커스 변경 때 크기를
+            // 다시 적용하므로 공유 스타일을 바꾸지 않고 이 체크박스에만 크기를 지정한다.
+            //
+            // Keep a pixel between the hit box and the draggable log. The game reapplies size on
+            // focus changes, so override the size locally without modifying the shared style.
+            float maxHeight = 2f * (LogTop - row - pixel);
+            if (checkbox.Size.Y > maxHeight && maxHeight > 0)
+            {
+                var original = MyGuiControlCheckbox.GetVisualStyle(style);
+                checkbox.ApplyStyle(new MyGuiControlCheckbox.StyleDefinition
+                {
+                    NormalCheckedTexture = original.NormalCheckedTexture,
+                    NormalUncheckedTexture = original.NormalUncheckedTexture,
+                    HighlightCheckedTexture = original.HighlightCheckedTexture,
+                    HighlightUncheckedTexture = original.HighlightUncheckedTexture,
+                    FocusCheckedTexture = original.FocusCheckedTexture,
+                    FocusUncheckedTexture = original.FocusUncheckedTexture,
+                    SizeOverride = checkbox.Size * (maxHeight / checkbox.Size.Y)
+                });
+            }
+            screen.Controls.Add(checkbox);
+            return checkbox;
+        }
+
+        internal static DragScrollText CreateLogBody(float valueRight, string report) =>
+            new DragScrollText(new Vector2(Left + Indent, LogTop),
+                new Vector2(valueRight - Left - Indent, FooterSeparator - LogBottomGap - LogTop), report,
+                new Color(184, 184, 184));
 
         private float Heading(string text, float y)
         {
@@ -187,14 +227,15 @@ namespace Arstraea.KoreanPatch.Gui
 
         private void Save(MyGuiControlButton button)
         {
-            // 입력 설정은 다음 진입에 사용하고 폰트는 다음 실행 때 준비한다. 저장 실패 시 편집을 유지한다.
+            if (finishing) return;
+            // 한영 설정은 다음 입력부터, 폰트와 상세 추적은 다음 실행부터 적용한다. 저장 실패 시 편집을 유지한다.
             //
-            // Apply input preferences on next entry; prepare fonts on next launch. Keep edits on failure.
+            // Apply input mode on next entry, fonts and tracing on next launch. Keep edits on failure.
             try
             {
                 PluginSettings.Save(new PluginSettings { HidePlatformIcons = hideIcons.IsChecked,
                     InputLanguage = (Input.InputLanguagePolicy)inputLanguage.GetSelectedKey(),
-                    VanillaScriptEditor = vanillaEditor.IsChecked });
+                    VanillaScriptEditor = vanillaEditor.IsChecked, DetailedInputTracing = detailedInputTracing.IsChecked });
             }
             catch (Exception error)
             {
@@ -204,7 +245,45 @@ namespace Arstraea.KoreanPatch.Gui
                     messageText: new StringBuilder(string.Format(KoreanText.SettingsSaveFailed, error.Message))));
                 return;
             }
-            CloseScreen();
+            FinishEditing(cancelled: false);
+        }
+
+        // 취소 버튼, Esc, X는 편집 중인 값을 저장하지 않고 기존 저장값만 확인한다.
+        // 팝업 종료와 게임 종료에 쓰이는 CloseScreen에서는 다시 묻지 않는다.
+        //
+        // Cancel, Escape and X check only persisted values. Keep the prompt out of
+        // CloseScreen so dismissing it or unloading the game cannot open another one.
+        protected override void Canceling() => FinishEditing(cancelled: true);
+
+        private void FinishEditing(bool cancelled)
+        {
+            if (finishing || State == MyGuiScreenState.CLOSING || State == MyGuiScreenState.CLOSED) return;
+            finishing = true;
+            var changes = RestartPrompt.PendingOptions(PluginSettings.Current,
+                FontStartup.HidePlatformIcons, Input.ImeDiagnostics.Enabled, Input.ImeDiagnostics.EnvironmentOverride);
+            if (changes.Length == 0)
+            {
+                if (cancelled) base.Canceling();
+                else CloseScreen();
+                return;
+            }
+
+            try
+            {
+                var prompt = new RestartPrompt(changes);
+                prompt.Closed += (screen, unloading) =>
+                {
+                    if (unloading || State == MyGuiScreenState.CLOSING || State == MyGuiScreenState.CLOSED) return;
+                    CloseScreen();
+                    if (prompt.Confirmed) PulsarRestart.Request();
+                };
+                MyGuiSandbox.AddScreen(prompt);
+            }
+            catch (Exception error)
+            {
+                CloseScreen();
+                PulsarRestart.Unavailable(error);
+            }
         }
 
         private void CopyPreparationReport(MyGuiControlButton button)

@@ -14,12 +14,20 @@ namespace Arstraea.KoreanPatch.Gui
         {
             string game = Format(Plugin.DisplayName + " " + typeof(Plugin).Assembly.GetName().Version + " / CLR / Windows",
                 Input.ImeBootstrap.Status, Input.ImeControlPolicy.SessionStatus,
-                "Input tracing: detailed=" + Input.ImeDiagnostics.Enabled + ".",
+                TracingStatus(Input.ImeDiagnostics.Enabled, PluginSettings.Current.DetailedInputTracing, Input.ImeDiagnostics.EnvironmentOverride),
                 Fonts.FontStartup.Status, Localization.LanguageSupport.Status);
             string mods = Format(Fonts.FontModCompatibility.Status, Fonts.BuildInfoFontSupport.Status,
                 Mods.TextHudFontSupport.Status, Mods.RichHudDefaultFont.Status, Mods.SprocketInput.Status);
             return game + "\n\n" + mods;
         }
+        internal static string TracingStatus(bool enabled, bool requested, bool environmentOverride)
+        {
+            string status = "Input tracing: detailed=" + enabled;
+            if (environmentOverride) return status + " (KOREANPATCH_IME_TRACE=1; saved=" + requested + ").";
+            if (enabled == requested) return status + ".";
+            return status + (requested ? " (enabled after restart)." : " (disabled after restart).");
+        }
+
         internal static string Format(params string[] entries)
         {
             var report = new StringBuilder();
